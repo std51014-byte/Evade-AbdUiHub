@@ -1,0 +1,129 @@
+-- [[ ABDUL EVADE HUB v23.5 - KAVO UI CLONING ENGINE ]]
+local success, Kavo = pcall(function()
+    return loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
+end)
+
+if not success or not Kavo then
+    -- Fallback Library ในกรณีที่ลิ้งก์หลักโหลดช้า
+    Kavo = loadstring(game:HttpGet("https://raw.githubusercontent.com/Polywagers/Kavo-UI-Library/main/source.lua"))()
+end
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Workspace = game:GetService("Workspace")
+local VirtualUser = game:GetService("VirtualUser")
+
+_G.AutoWin = false
+_G.AutoToken = false
+_G.TeleportingToToken = false
+
+local SafePosition = CFrame.new(0, 850, 0)
+local AFKPlatform = nil
+
+-- 🛡️ ระบบ Anti-AFK หลังบ้าน (กันหลุด 20 นาที)
+LocalPlayer.Idled:Connect(function()
+    pcall(function()
+        VirtualUser:Button2Down(Vector2.new(0,0), Workspace.CurrentCamera.CFrame)
+        task.wait(0.5)
+        VirtualUser:Button2Up(Vector2.new(0,0), Workspace.CurrentCamera.CFrame)
+    end)
+end)
+
+local function CreateSafePlatform()
+    if not AFKPlatform or not AFKPlatform.Parent then
+        AFKPlatform = Instance.new("Part")
+        AFKPlatform.Name = "EvadeEventPlatform"
+        AFKPlatform.Size = Vector3.new(35, 1, 35)
+        AFKPlatform.CFrame = SafePosition - Vector3.new(0, 3, 0)
+        AFKPlatform.Anchored = true
+        AFKPlatform.Material = Enum.Material.Neon
+        AFKPlatform.Color = Color3.fromRGB(0, 255, 128)
+        AFKPlatform.Parent = Workspace
+    end
+end
+
+-- ==========================================
+-- 🎨 สร้างหน้าตา UI สีดำ-เขียว ตามสคริปต์ต้นฉบับเป๊ะๆ
+-- ==========================================
+local Window = Kavo.CreateLib("EventPlay", "DarkTheme")
+local MainTab = Window:NewTab("EventPlay")
+local FarmSection = MainTab:NewSection("Make by tiktok: nghphg21011")
+
+-- ปุ่มสวิตช์ที่ 1: AFK FARM [ON/OFF]
+FarmSection:NewToggle("AFK FARM", "ล็อกตัวอยู่นอกแมพจุดปลอดภัย", function(Value)
+    _G.AutoWin = Value
+    if _G.AutoWin then
+        CreateSafePlatform()
+        task.spawn(function()
+            while _G.AutoWin do
+                task.wait(0.01)
+                if not _G.TeleportingToToken then
+                    pcall(function()
+                        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                            LocalPlayer.Character.HumanoidRootPart.CFrame = SafePosition
+                            LocalPlayer.Character.HumanoidRootPart.Velocity = Vector3.new(0,0,0)
+                        end
+                    end)
+                end
+            end
+        end)
+    else
+        if AFKPlatform then
+            AFKPlatform:Destroy()
+            AFKPlatform = nil
+        end
+    end
+end)
+
+-- ปุ่มสวิตช์ที่ 2: AUTO ITEM [ON/OFF]
+FarmSection:NewToggle("AUTO ITEM", "ดูดโทเค็นสีฟ้าทุกจุดในแมพแล้วดีดกลับ", function(Value)
+    _G.AutoToken = Value
+    if _G.AutoToken then
+        task.spawn(function()
+            while _G.AutoToken do
+                task.wait(0.01) -- เร่งลูปสแกน Real-time ดักจับทันทีที่เกิด
+                
+                pcall(function()
+                    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                        local HRP = LocalPlayer.Character.HumanoidRootPart
+                        
+                        -- วนลูปเจาะหา TouchTransmitter (ระบบชนเก็บของ Evade) ทั้งแมพ
+                        for _, obj in pairs(Workspace:GetDescendants()) do
+                            if not _G.AutoToken then break end
+                            
+                            if obj:IsA("BasePart") and obj:FindFirstChildOfClass("TouchTransmitter") then
+                                local nameLower = obj.Name:lower()
+                                local parentNameLower = obj.Parent and obj.Parent.Name:lower() or ""
+                                
+                                -- ดักจับโทเค็น/ไอเทมอีเวนต์ ทุกชื่อและทุกรูปแบบ Mesh
+                                if nameLower:find("token") or nameLower:find("ticket") or nameLower:find("item") or nameLower:find("event") or
+                                   parentNameLower:find("token") or parentNameLower:find("ticket") or parentNameLower:find("item") or
+                                   obj.Color == Color3.fromRGB(0, 255, 255) or obj:IsA("MeshPart") then
+                                   
+                                   -- สับสวิตช์เข้าโหมดวาร์ปชน
+                                   _G.TeleportingToToken = true
+                                   
+                                   HRP.Velocity = Vector3.new(0,0,0)
+                                   HRP.CFrame = obj.CFrame
+                                   
+                                   -- ยิงสัญญาณชนเสี้ยววินาทีแบบสุ่มดีเลย์กันแบน
+                                   firetouchinterest(HRP, obj, 0)
+                                   task.wait(math.random(1, 3) / 100)
+                                   firetouchinterest(HRP, obj, 1)
+                                   
+                                   _G.TeleportingToToken = false
+                                   task.wait(0.01)
+                                end
+                            end
+                        end
+                    end
+                end)
+            end
+        end)
+    else
+        _G.TeleportingToToken = false
+    end
+end)
+
+-- แจ้งเตือนสถานะการรันเวอร์ชัน v23.5
+print("[ABDUL LOG]: Kavo UI Activated. Version v23.5 Online.")
